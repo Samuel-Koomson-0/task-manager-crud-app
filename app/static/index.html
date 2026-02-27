@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Task Management</title>
+  <style>
+    :root{
+      --bg:#f6f8fc; --card:#ffffff; --muted:#6b7280; --text:#0f172a;
+      --border:#e5e7eb; --shadow: 0 10px 30px rgba(15,23,42,.06);
+      --blue:#2563eb; --purple:#7c3aed; --pink:#ec4899; --orange:#f59e0b; --green:#16a34a;
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    body{margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial; background:var(--bg); color:var(--text)}
+    .app{
+      display:grid;
+      grid-template-columns: 260px 1fr 320px;
+      min-height:100vh;
+      gap:18px;
+      padding:18px;
+    }
+    .panel{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+    }
+
+    /* Sidebar */
+    .sidebar{padding:18px}
+    .brand{display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.2px}
+    .dot{width:12px;height:12px;border-radius:50%; background:linear-gradient(135deg,var(--blue),var(--purple))}
+    .nav{margin-top:18px; display:grid; gap:8px}
+    .nav a{
+      text-decoration:none; color:var(--text);
+      padding:10px 12px; border-radius:12px;
+      display:flex; gap:10px; align-items:center;
+      opacity:.85;
+    }
+    .nav a.active{background:#eef2ff; opacity:1}
+    .nav small{color:var(--muted)}
+    .pill{
+      margin-top:18px; padding:12px; border-radius:14px;
+      background:linear-gradient(135deg,#eef2ff,#faf5ff);
+      border:1px solid #e9e7ff;
+    }
+
+    /* Main */
+    .main{padding:18px; display:flex; flex-direction:column; gap:14px}
+    .topbar{
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+    }
+    .title h1{margin:0; font-size:22px}
+    .title p{margin:4px 0 0; color:var(--muted); font-size:13px}
+    .actions{display:flex; gap:10px; align-items:center}
+    input, textarea, select, button{
+      font:inherit; border-radius:12px; border:1px solid var(--border);
+      padding:10px 12px; background:#fff;
+    }
+    button{cursor:pointer}
+    .btn-primary{background:var(--blue); border-color:var(--blue); color:#fff}
+    .btn-ghost{background:#fff}
+    .form{
+      display:grid; grid-template-columns: 1fr 1fr 150px 120px;
+      gap:10px;
+    }
+    textarea{grid-column:1 / -1; resize:vertical; min-height:44px}
+
+    /* Kanban */
+    .kanban{
+      display:grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap:12px;
+      align-items:start;
+      min-height: 420px;
+    }
+    .col{padding:12px}
+    .colhead{
+      display:flex; align-items:center; justify-content:space-between;
+      margin-bottom:10px;
+    }
+    .colhead b{font-size:13px; letter-spacing:.5px; text-transform:uppercase}
+    .colhead span{color:var(--muted); font-size:12px}
+    .cards{display:grid; gap:10px}
+    .card{
+      border:1px solid var(--border);
+      border-radius:16px;
+      padding:12px;
+      background:#fff;
+      box-shadow: 0 8px 24px rgba(15,23,42,.05);
+    }
+    .card .t{font-weight:700}
+    .card .d{color:var(--muted); font-size:13px; margin-top:4px; white-space:pre-wrap}
+    .badge{
+      display:inline-flex; align-items:center; gap:6px;
+      font-size:12px; padding:4px 10px; border-radius:999px;
+      border:1px solid var(--border); color:var(--muted);
+      margin-top:10px;
+    }
+    .rowbtn{display:flex; gap:8px; margin-top:10px}
+    .mini{padding:7px 10px; border-radius:10px; font-size:13px}
+    .danger{border-color:#fecaca; background:#fff1f2; color:#9f1239}
+    .ok{border-color:#bbf7d0; background:#f0fdf4; color:#166534}
+
+    /* Right panel */
+    .right{padding:18px; display:flex; flex-direction:column; gap:12px}
+    .profile{display:flex; align-items:center; gap:10px}
+    .avatar{width:44px;height:44px;border-radius:14px; background:linear-gradient(135deg,var(--pink),var(--purple))}
+    .profile b{display:block}
+    .profile small{color:var(--muted)}
+    .metric{
+      padding:12px; border:1px solid var(--border); border-radius:16px; background:#fff;
+      display:flex; justify-content:space-between; align-items:center;
+    }
+    .metric small{color:var(--muted)}
+    .bar{height:10px; border-radius:999px; background:#eef2ff; overflow:hidden; margin-top:8px}
+    .bar > div{height:100%; background:linear-gradient(90deg,var(--blue),var(--purple)); width:0%}
+
+    .err{color:#b91c1c; font-size:13px; display:none}
+    @media (max-width: 1200px){
+      .app{grid-template-columns: 260px 1fr}
+      .right{display:none}
+      .form{grid-template-columns: 1fr 1fr 150px 120px}
+      .kanban{grid-template-columns: repeat(2, 1fr)}
+    }
+    @media (max-width: 720px){
+      .app{grid-template-columns: 1fr}
+      .sidebar{display:none}
+      .form{grid-template-columns: 1fr}
+      .kanban{grid-template-columns: 1fr}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar panel">
+      <div class="brand"><span class="dot"></span> Task Management</div>
+      <div class="nav">
+        <a class="active" href="#"><small>●</small> Dashboard</a>
+        <a href="#"><small>●</small> Tasks</a>
+        <a href="#"><small>●</small> Planning</a>
+        <a href="#"><small>●</small> Analytics</a>
+      </div>
+      <div class="pill">
+        <b>Tip</b>
+        <div style="color:var(--muted); font-size:13px; margin-top:6px;">
+          Use the status dropdown to move tasks across columns.
+        </div>
+      </div>
+    </aside>
+
+    <main class="main panel">
+      <div class="topbar">
+        <div class="title">
+          <h1>Task Management</h1>
+          <p>Kanban dashboard connected to your FastAPI backend</p>
+        </div>
+        <div class="actions">
+          <button class="btn-ghost" id="refreshBtn">Refresh</button>
+        </div>
+      </div>
+
+      <div class="err" id="err"></div>
+
+      <div class="form">
+        <input id="title" placeholder="Task title (required)" />
+        <select id="status">
+          <option value="draft">Draft</option>
+          <option value="in_progress">In Progress</option>
+          <option value="editing">Editing</option>
+          <option value="done">Done</option>
+        </select>
+        <button class="btn-primary" id="addBtn">Add</button>
+        <button class="btn-ghost" id="clearBtn">Clear</button>
+        <textarea id="description" placeholder="Description (optional)"></textarea>
+      </div>
+
+      <section class="kanban">
+        <div class="col panel" style="box-shadow:none">
+          <div class="colhead"><b>Draft</b><span id="c_draft">0</span></div>
+          <div class="cards" id="draft"></div>
+        </div>
+        <div class="col panel" style="box-shadow:none">
+          <div class="colhead"><b>In Progress</b><span id="c_in_progress">0</span></div>
+          <div class="cards" id="in_progress"></div>
+        </div>
+        <div class="col panel" style="box-shadow:none">
+          <div class="colhead"><b>Editing</b><span id="c_editing">0</span></div>
+          <div class="cards" id="editing"></div>
+        </div>
+        <div class="col panel" style="box-shadow:none">
+          <div class="colhead"><b>Done</b><span id="c_done">0</span></div>
+          <div class="cards" id="done"></div>
+        </div>
+      </section>
+    </main>
+
+    <aside class="right panel">
+      <div class="profile">
+        <div class="avatar"></div>
+        <div>
+          <b>You</b>
+          <small>Local Dashboard</small>
+        </div>
+      </div>
+
+      <div class="metric">
+        <div>
+          <b id="total">0</b>
+          <small>Total tasks</small>
+          <div class="bar"><div id="progress"></div></div>
+        </div>
+        <div style="text-align:right">
+          <b id="doneCount">0</b>
+          <small>Done</small>
+        </div>
+      </div>
+
+      <div class="metric">
+        <div>
+          <b id="activeCount">0</b>
+          <small>Active</small>
+        </div>
+        <div>
+          <span class="badge">Live API</span>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    const lists = {
+      draft: $("draft"),
+      in_progress: $("in_progress"),
+      editing: $("editing"),
+      done: $("done"),
+    };
+
+    function setErr(msg) {
+      const el = $("err");
+      if (!msg) { el.style.display = "none"; el.textContent = ""; return; }
+      el.style.display = "block";
+      el.textContent = msg;
+    }
+
+    async function api(path, options = {}) {
+      const res = await fetch(path, {
+        headers: { "Content-Type": "application/json" },
+        ...options,
+      });
+      if (res.status === 204) return null;
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.detail || data?.error || "Request failed");
+      return data;
+    }
+
+    function cardTemplate(t) {
+      const el = document.createElement("div");
+      el.className = "card";
+      el.innerHTML = `
+        <div class="t">${escapeHtml(t.title)}</div>
+        ${t.description ? `<div class="d">${escapeHtml(t.description)}</div>` : ``}
+        <div class="badge">Status: ${t.status}</div>
+        <div class="rowbtn">
+          <button class="mini ok" data-action="next">Next</button>
+          <button class="mini danger" data-action="delete">Delete</button>
+        </div>
+      `;
+
+      el.querySelector('[data-action="next"]').addEventListener("click", () => moveNext(t));
+      el.querySelector('[data-action="delete"]').addEventListener("click", () => remove(t.id));
+      return el;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+      }[m]));
+    }
+
+    function nextStatus(status) {
+      if (status === "draft") return "in_progress";
+      if (status === "in_progress") return "editing";
+      if (status === "editing") return "done";
+      return "done";
+    }
+
+    async function moveNext(task) {
+      try {
+        setErr("");
+        await api(`/tasks/${task.id}`, {
+          method: "PATCH",
+          body: JSON.stringify({ status: nextStatus(task.status) }),
+        });
+        await load();
+      } catch (e) { setErr(e.message); }
+    }
+
+    async function remove(id) {
+      if (!confirm("Delete this task?")) return;
+      try {
+        setErr("");
+        await api(`/tasks/${id}`, { method: "DELETE" });
+        await load();
+      } catch (e) { setErr(e.message); }
+    }
+
+    async function add() {
+      const title = $("title").value.trim();
+      const description = $("description").value.trim();
+      const status = $("status").value;
+
+      if (!title) { setErr("Title is required."); return; }
+
+      try {
+        setErr("");
+        await api("/tasks", {
+          method: "POST",
+          body: JSON.stringify({ title, description: description || null, status }),
+        });
+        $("title").value = "";
+        $("description").value = "";
+        $("status").value = "draft";
+        await load();
+      } catch (e) { setErr(e.message); }
+    }
+
+    async function load() {
+      try {
+        setErr("");
+        const tasks = await api("/tasks");
+
+        // clear columns
+        Object.values(lists).forEach(col => col.innerHTML = "");
+
+        const counts = { draft:0, in_progress:0, editing:0, done:0 };
+        let done = 0;
+
+        for (const t of tasks) {
+          const s = t.status || (t.completed ? "done" : "draft");
+          if (!lists[s]) continue;
+          lists[s].appendChild(cardTemplate({ ...t, status: s }));
+          counts[s]++;
+          if (s === "done") done++;
+        }
+
+        $("c_draft").textContent = counts.draft;
+        $("c_in_progress").textContent = counts.in_progress;
+        $("c_editing").textContent = counts.editing;
+        $("c_done").textContent = counts.done;
+
+        $("total").textContent = tasks.length;
+        $("doneCount").textContent = done;
+        $("activeCount").textContent = tasks.length - done;
+
+        const pct = tasks.length ? Math.round((done / tasks.length) * 100) : 0;
+        $("progress").style.width = pct + "%";
+      } catch (e) { setErr(e.message); }
+    }
+
+    $("addBtn").addEventListener("click", add);
+    $("refreshBtn").addEventListener("click", load);
+    $("clearBtn").addEventListener("click", () => {
+      $("title").value = "";
+      $("description").value = "";
+      $("status").value = "draft";
+      setErr("");
+    });
+
+    load();
+  </script>
+</body>
+</html>
